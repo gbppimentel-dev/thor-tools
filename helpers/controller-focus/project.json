@@ -1,0 +1,5 @@
+{
+  "name": "ControllerFocus",
+  "manifest": "AndroidManifest.xml",
+  "min_api": 30
+}

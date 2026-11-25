@@ -1,0 +1,10 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="dev.gbppimentel.thortools" android:versionCode="29" android:versionName="1.28">
+ <uses-sdk android:minSdkVersion="30" android:targetSdkVersion="32"/>
+ <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW"/>
+ <queries><package android:name="dev.gbppimentel.guides"/><package android:name="james.dsp"/><package android:name="app.wayfinder"/><package android:name="com.stormpanda.betterdualscreenassistant"/><package android:name="dev.gbppimentel.controllerfocus"/><package android:name="dev.gbppimentel.controllerfocus.toggle"/></queries>
+ <application android:label="Thor Tools" android:icon="@drawable/icon" android:theme="@android:style/Theme.Material.NoActionBar" android:allowBackup="false">
+  <activity android:name=".MainActivity" android:exported="true" android:resizeableActivity="true"><intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity>
+  <service android:name=".GuideFocusService" android:exported="true" android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE"><intent-filter><action android:name="android.accessibilityservice.AccessibilityService"/></intent-filter><meta-data android:name="android.accessibilityservice" android:resource="@xml/accessibility"/></service>
+  <service android:name=".CompactKeyboard" android:label="Compact Keyboard" android:exported="true" android:permission="android.permission.BIND_INPUT_METHOD"><intent-filter><action android:name="android.view.InputMethod"/></intent-filter><meta-data android:name="android.view.im" android:resource="@xml/keyboard"/></service>
+ </application>
+</manifest>

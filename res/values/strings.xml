@@ -1,0 +1,1 @@
+<resources><string name="accessibility_description">Shows a brief blue border when controller focus changes, hosts the keyboard overlay, and optionally manages guide focus for RetroArch. No persistent dots.</string><string name="keyboard_name">English</string></resources>

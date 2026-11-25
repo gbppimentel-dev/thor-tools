@@ -1,0 +1,7 @@
+package dev.gbppimentel.controllerfocus;
+import android.app.Activity;import android.os.*;import android.provider.Settings;import android.view.WindowManager;
+/** Fixed-purpose AYN focus command. No UI, notification, or arbitrary command input. */
+public class FocusActivity extends Activity {
+ public void onCreate(Bundle state){super.onCreate(state);getWindow().setFlags(WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE|WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE,WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE|WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE);final int screen=getDisplay()==null?0:getDisplay().getDisplayId();final boolean toggle=getPackageName().endsWith(".toggle");new Thread(()->{try{int value=screen==0?1:2;if(toggle&&Settings.System.getInt(getContentResolver(),"screen_focus_lock",0)!=0)value=0;command("settings put system screen_focus_lock "+value);}catch(Exception ignored){}runOnUiThread(()->{finish();overridePendingTransition(0,0);});}).start();}
+ void command(String command)throws Exception{android.os.IBinder binder=(android.os.IBinder)Class.forName("android.os.ServiceManager").getMethod("getService",String.class).invoke(null,"PServerBinder");if(binder==null)throw new IllegalStateException("AYN focus service unavailable");Parcel in=Parcel.obtain(),out=Parcel.obtain();try{in.writeStringArray(new String[]{command,"0"});if(!binder.transact(0,in,out,0))throw new IllegalStateException("Focus command failed");out.createByteArray();}finally{in.recycle();out.recycle();}}
+}
