@@ -4,7 +4,7 @@ A small Android companion for the **AYN Thor**: an independent fading blue contr
 
 **Current source: 1.28.** [Standalone Thor Keyboard](https://github.com/gbppimentel-dev/thor-keyboard) · [Wayfinder](https://github.com/Thor-Wayfinder/thor-wayfinder) · [Setup](docs/SETUP.md) · [Build](docs/BUILD.md) · [Architecture](docs/ARCHITECTURE.md)
 
-## What it does
+## What It Does
 
 - Brief blue border when controller focus changes. Its own **Blue Focus Border** switch is independent of the removed persistent corner dots.
 - A dark keyboard with touch previews, immediate press/release feedback and controller navigation.
@@ -14,7 +14,7 @@ A small Android companion for the **AYN Thor**: an independent fading blue contr
 - Optional guide-focus behavior for RetroArch. This is a focus-based helper, not general game-process suspension.
 - Shortcuts to installed companion tools and a controller reference.
 
-## Choose the right app
+## Choose The Right App
 
 | App | Purpose | Package |
 | --- | --- | --- |
@@ -24,7 +24,7 @@ A small Android companion for the **AYN Thor**: an independent fading blue contr
 
 These apps can coexist. Select **one** input method in Android. Wayfinder's Home + Y deck remains Wayfinder's own UI; installing this project does not replace or modify its keyboard.
 
-## Quick start
+## Quick Start
 
 1. [Build the APK](docs/BUILD.md) or use a build artifact when available.
 2. Install Thor Tools. Enable its accessibility service for the focus border and optional accessibility-hosted keyboard overlay.
@@ -44,12 +44,22 @@ python3 build.py
 
 Output: `dist/ThorTools-debug.apk`. No Gradle or third-party runtime dependencies. The build script uses Android SDK platform 36 and build-tools 36.0.0 or a configured compatible version. Signing credentials are supplied locally, never committed. See [release signing](docs/BUILD.md).
 
-## Scope and status
+## Scope And Status
 
 Designed around Thor display IDs **0 (top)** and **4 (bottom)**, Android API 30+, and AYN firmware focus settings. Other dual-screen devices are not validated. The current app evolved through device checks on an AYN Thor; the latest border-separation update was built, signature-checked and installed without automated focus-switch testing. Public repository builds use their own debug signing key and cannot update an installation signed with another key.
 
-## Privacy and attribution
+## Privacy And Attribution
 
 No Internet permission, prediction service, typed-text history, or analytics is implemented. Accessibility access retrieves app/window information for focus/guide behavior; clipboard access happens when Paste is invoked. Screenshots and adaptive corner-dot sampling were removed with the persistent dots. Read [privacy and permissions](docs/PRIVACY.md).
 
 This is an independent project maintained by Glenn Pimentel with AI assistance. Wayfinder is a related upstream app, not code included in this repository. See [NOTICE](NOTICE.md). No reuse license has been selected yet.
+
+## Repository Guide
+
+| Path | Purpose |
+| --- | --- |
+| [src/](src/) | Android services, keyboard and settings |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Component boundaries |
+| [docs/SETUP.md](docs/SETUP.md) | Installation and configuration |
+| [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) | Known issues and diagnostics |
+| [docs/BUILD.md](docs/BUILD.md) | Local build workflow |
