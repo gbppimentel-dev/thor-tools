@@ -4,6 +4,14 @@ A small Android companion for the **AYN Thor**: an independent fading blue contr
 
 **Current source: 1.28.** [Standalone Thor Keyboard](https://github.com/gbppimentel-dev/thor-keyboard) · [Wayfinder](https://github.com/Thor-Wayfinder/thor-wayfinder) · [Setup](docs/SETUP.md) · [Build](docs/BUILD.md) · [Architecture](docs/ARCHITECTURE.md)
 
+## Screenshots & Previews
+
+The settings image is a source-based layout illustration, not a native Android screenshot. The keyboard image is a real earlier bundled capture from Thor Tools v1.12; current details may differ. Click an image to view it at full size.
+
+<table>
+<tr><td valign="top"><a href="docs/images/settings-source-preview.jpg"><img src="docs/images/settings-source-preview.jpg" width="440" alt="Source-based Thor Tools settings illustration showing shortcuts and focus settings"></a><br><b>Settings Layout Preview</b></td><td valign="top"><a href="docs/images/keyboard-bundled-v1.12.png"><img src="docs/images/keyboard-bundled-v1.12.png" width="440" alt="Earlier Thor Tools keyboard capture with controller labels over a game"></a><br><b>Earlier Bundled Keyboard</b></td></tr>
+</table>
+
 ## What It Does
 
 - Brief blue border when controller focus changes. Its own **Blue Focus Border** switch is independent of the removed persistent corner dots.
