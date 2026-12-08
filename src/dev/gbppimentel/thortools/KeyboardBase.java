@@ -2,14 +2,34 @@ package dev.gbppimentel.thortools;
 import android.inputmethodservice.InputMethodService;import android.view.inputmethod.*;import android.content.*;import android.content.res.*;import android.hardware.display.DisplayManager;import android.os.*;import android.view.*;import android.widget.*;import android.graphics.PixelFormat;import android.graphics.Color;import android.graphics.drawable.GradientDrawable;
 public class KeyboardBase extends InputMethodService {
  WindowManager overlayManager;View overlay;LinearLayout panel;boolean shift=false,symbols=false;Handler handler=new Handler();Runnable repeat;Context keyboardContext;View visibleKeyboard;boolean transitioning=false;int transitionToken=0;final java.util.ArrayList<View> retiring=new java.util.ArrayList<>();final java.util.HashMap<View,WindowManager> retiringManagers=new java.util.HashMap<>();
+ boolean remoteInputAnchor=true;
  int dp(Context c,float v){return Math.round(v*c.getResources().getDisplayMetrics().density);}
  public boolean onEvaluateFullscreenMode(){return false;}
  public boolean isFullscreenMode(){return false;}
  public void updateFullscreenMode(){setExtractViewShown(false);}
- public void onConfigureWindow(Window window,boolean fullscreen,boolean candidatesOnly){super.onConfigureWindow(window,false,candidatesOnly);window.setLayout(-1,-2);}
+ public void onConfigureWindow(Window window,boolean fullscreen,boolean candidatesOnly){super.onConfigureWindow(window,false,candidatesOnly);window.setLayout(-1,remoteInputAnchor?0:-2);}
  public Resources getResources(){Resources r=super.getResources();Configuration c=new Configuration(r.getConfiguration());if(c.orientation!=Configuration.ORIENTATION_LANDSCAPE)return r;c.orientation=Configuration.ORIENTATION_PORTRAIT;return createConfigurationContext(c).getResources();}
- public View onCreateInputView(){return makePanel(this);}
- public void onStartInputView(EditorInfo info,boolean restarting){super.onStartInputView(info,restarting);handler.removeCallbacksAndMessages(null);hideOverlay();shift=false;symbols=false;handler.postDelayed(()->{
+ // Keep the input connection alive without placing a bar over the editor's display.
+ View emptyInputAnchor(){
+  View anchor=new View(this);anchor.setMinimumHeight(0);
+  anchor.setLayoutParams(new ViewGroup.LayoutParams(-1,0));
+  anchor.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);return anchor;
+ }
+ void useRemoteInputAnchor(){
+  remoteInputAnchor=true;setInputView(emptyInputAnchor());
+  getWindow().getWindow().setLayout(-1,0);
+ }
+ public View onCreateInputView(){return emptyInputAnchor();}
+ public void onComputeInsets(InputMethodService.Insets out){
+  super.onComputeInsets(out);
+  if(remoteInputAnchor){
+   int height=getWindow().getWindow().getDecorView().getHeight();
+   out.contentTopInsets=height;out.visibleTopInsets=height;
+   out.touchableInsets=InputMethodService.Insets.TOUCHABLE_INSETS_REGION;
+   out.touchableRegion.setEmpty();
+  }
+ }
+ public void onStartInputView(EditorInfo info,boolean restarting){super.onStartInputView(info,restarting);handler.removeCallbacksAndMessages(null);hideOverlay();useRemoteInputAnchor();shift=false;symbols=false;handler.postDelayed(()->{
   Display current=getWindow().getWindow().getDecorView().getDisplay();
   int source=current==null?0:current.getDisplayId();
   DisplayManager dm=(DisplayManager)getSystemService(DISPLAY_SERVICE);
@@ -22,7 +42,7 @@ public class KeyboardBase extends InputMethodService {
   hideOverlay();
   Display target=((DisplayManager)getSystemService(DISPLAY_SERVICE)).getDisplay(targetId);
   if(target==null){
-   setInputView(makePanel(this));getWindow().getWindow().setLayout(-1,-2);animateIn(visibleKeyboard);
+   remoteInputAnchor=false;setInputView(makePanel(this));getWindow().getWindow().setLayout(-1,-2);animateIn(visibleKeyboard);
    keyboardDisplayChanged(source,source);return;
   }
   try{
@@ -33,13 +53,10 @@ public class KeyboardBase extends InputMethodService {
    int type=GuideFocusService.instance==null?WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY:WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY;
    WindowManager.LayoutParams p=new WindowManager.LayoutParams(-1,heightPixels(c),type,WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE|WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL|WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,PixelFormat.TRANSLUCENT);
    p.setFitInsetsTypes(0);p.gravity=Gravity.BOTTOM;p.setTitle("Compact Keyboard");overlayManager.addView(overlay,p);
-   TextView strip=new TextView(this);strip.setText(targetId==0?"typing on the top screen":"typing on the bottom screen");
-   strip.setTextColor(0xffbbbbbb);strip.setBackgroundColor(0xff080808);strip.setGravity(Gravity.CENTER);
-   strip.setLayoutParams(new ViewGroup.LayoutParams(-1,dp(this,26)));setInputView(strip);
-   getWindow().getWindow().setLayout(-1,-2);keyboardDisplayChanged(source,targetId);animateIn(visibleKeyboard);
+   useRemoteInputAnchor();keyboardDisplayChanged(source,targetId);animateIn(visibleKeyboard);
   }catch(Exception e){
    android.util.Log.w("CompactKeyboard","Cannot show keyboard on display "+targetId,e);
-   hideOverlay();setInputView(makePanel(this));getWindow().getWindow().setLayout(-1,-2);animateIn(visibleKeyboard);
+   hideOverlay();remoteInputAnchor=false;setInputView(makePanel(this));getWindow().getWindow().setLayout(-1,-2);animateIn(visibleKeyboard);
    keyboardDisplayChanged(source,source);
   }
  }
@@ -112,7 +129,8 @@ public class KeyboardBase extends InputMethodService {
   panel.addView(splitRow(c,left,right),new LinearLayout.LayoutParams(-1,0,1));
  }
  LinearLayout.LayoutParams params(Context c,float weight){LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,-1,weight);p.setMargins(dp(c,2),dp(c,2),dp(c,2),dp(c,2));return p;}
- void onTouchTyping(){}
+ void keyHaptic(){KeyboardHaptics.tap(this);}
+ void onTouchTyping(){keyHaptic();}
  TextView key(Context c,String label,Runnable action,boolean repeating){
   TextView b=new ImmediateKeyView(c,label,repeating,()->onTouchTyping());
   b.setText(label);b.setTextColor(0xfff5f5f5);b.setTextSize(label.length()>2?12:17);

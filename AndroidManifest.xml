@@ -1,4 +1,6 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="dev.gbppimentel.thortools" android:versionCode="29" android:versionName="1.28">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="dev.gbppimentel.thortools" android:versionCode="36" android:versionName="1.35">
+<uses-permission android:name="android.permission.VIBRATE"/>
+<permission android:name="dev.gbppimentel.thortools.permission.FOCUS_PULSE" android:protectionLevel="signature"/>
  <uses-sdk android:minSdkVersion="30" android:targetSdkVersion="32"/>
  <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW"/>
  <queries><package android:name="dev.gbppimentel.guides"/><package android:name="james.dsp"/><package android:name="app.wayfinder"/><package android:name="com.stormpanda.betterdualscreenassistant"/><package android:name="dev.gbppimentel.controllerfocus"/><package android:name="dev.gbppimentel.controllerfocus.toggle"/></queries>

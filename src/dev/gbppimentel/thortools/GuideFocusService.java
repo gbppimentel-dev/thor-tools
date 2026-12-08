@@ -5,14 +5,65 @@ public class GuideFocusService extends AccessibilityService {
  static void refresh(){if(instance!=null)instance.handler.post(()->{instance.refreshFocusBorder();instance.evaluate();});}
  ContentObserver settings=new ContentObserver(handler){public void onChange(boolean self){touchReturn=false;evaluate();}};
  ContentObserver focusChanges=new ContentObserver(handler){public void onChange(boolean self){refreshFocusBorder();}};
- Runnable borderPoll=new Runnable(){public void run(){refreshFocusBorder();handler.postDelayed(this,250);}};
- void refreshFocusBorder(){try{
-  int focus=Settings.System.getInt(getContentResolver(),"screen_focus_lock",0);
-  updateBorder(focus==1?0:focus==2?4:lastDisplay);
- }catch(Exception e){android.util.Log.w("ThorFocusBorder","Unable to update focus pulse",e);}}
+ final BroadcastReceiver focusCommand=new BroadcastReceiver(){public void onReceive(Context context,Intent intent){
+  int display=intent.getIntExtra("display",-1);
+  if(!FocusBorderTracker.supported(display))return;
+  borderFocus.acceptCommand(display);updateBorder(display);
+ }};
+ final FocusBorderTracker borderFocus=new FocusBorderTracker();
+ final java.util.concurrent.ExecutorService focusReader=java.util.concurrent.Executors.newSingleThreadExecutor();
+ boolean focusReadPending=false,focusServiceDestroyed=false;long lastFocusRead=-1000;
+ int observedFocusDisplay=-1;String focusReadStatus="Waiting";
+ int pulseRequests=0,pulseFrames=0;String pulseStatus="Idle",pulseBounds="Unknown";long nextPulseDuration=1100;
+ Runnable borderPoll=new Runnable(){public void run(){refreshFocusBorder();handler.postDelayed(this,500);}};
+ void refreshFocusBorder(){
+  if(focusServiceDestroyed)return;
+  if(!getSharedPreferences("tools",0).getBoolean("focus_border_pulse",true)){
+   borderFocus.reset();removeBorder();return;
+  }
+  long now=SystemClock.uptimeMillis();
+  if(focusReadPending||now-lastFocusRead<150)return;
+  focusReadPending=true;lastFocusRead=now;
+  // Per-display AccessibilityWindowInfo.isFocused() may be true on BOTH screens.
+  // Read InputDispatcher's global display instead, off the accessibility/UI thread.
+  focusReader.execute(()->{
+   int result=-1;String readStatus="Unavailable";
+   try{
+    int lock=Settings.System.getInt(getContentResolver(),"screen_focus_lock",0);
+    if(lock==1||lock==2){result=lock==1?0:4;readStatus="Firmware lock";}
+    else{result=FocusBorderTracker.parseFocusedDisplay(readControllerFocus());readStatus=result>=0?"InputDispatcher":"No focused display";}
+   }catch(Exception e){readStatus=e.getClass().getSimpleName();}
+   final int display=result;final String diagnostic=readStatus;
+   handler.post(()->{
+    focusReadPending=false;if(focusServiceDestroyed)return;
+    observedFocusDisplay=display;focusReadStatus=diagnostic;
+    if(!getSharedPreferences("tools",0).getBoolean("focus_border_pulse",true)){borderFocus.reset();removeBorder();return;}
+    if(borderFocus.sample(display,SystemClock.uptimeMillis())>=0)updateBorder(display);
+   });
+  });
+ }
+ String readControllerFocus()throws Exception{
+  android.os.IBinder binder=(android.os.IBinder)Class.forName("android.os.ServiceManager").getMethod("getService",String.class).invoke(null,"PServerBinder");
+  if(binder==null)throw new IllegalStateException("AYN focus service unavailable");
+  Parcel in=Parcel.obtain(),out=Parcel.obtain();
+  try{
+   // Fixed read-only query; never writes focus, launches apps or injects input.
+   in.writeStringArray(new String[]{"dumpsys input | grep -m1 FocusedDisplayId","0"});
+   if(!binder.transact(0,in,out,0))throw new IllegalStateException("Focus read failed");
+   byte[] data=out.createByteArray();return data==null?"":new String(data,java.nio.charset.StandardCharsets.UTF_8);
+  }finally{in.recycle();out.recycle();}
+ }
+ protected void dump(java.io.FileDescriptor fd,java.io.PrintWriter out,String[] args){
+  out.println("Thor Tools focus border: enabled="+getSharedPreferences("tools",0).getBoolean("focus_border_pulse",true)+" observedDisplay="+observedFocusDisplay+" source="+focusReadStatus+" confirmedDisplay="+borderFocus.confirmedDisplay());
+  out.println("Border render: requests="+pulseRequests+" frames="+pulseFrames+" lastDisplay="+borderDisplay+" bounds="+pulseBounds+" status="+pulseStatus);
+  if(java.util.Arrays.asList(args).contains("--preview-border"))handler.post(()->{if(FocusBorderTracker.supported(observedFocusDisplay)){nextPulseDuration=2400;updateBorder(observedFocusDisplay);}});
+  try{out.println("Global focus read-only probe="+FocusBorderTracker.parseFocusedDisplay(readControllerFocus()));}
+  catch(Exception e){out.println("Global focus probe unavailable: "+e.getClass().getSimpleName());}
+ }
  Runnable poll=new Runnable(){public void run(){evaluate();handler.postDelayed(this,500);}};
  protected void onServiceConnected(){
   instance=this;
+  registerReceiver(focusCommand,new IntentFilter("dev.gbppimentel.thortools.FOCUS_COMMAND"),"dev.gbppimentel.thortools.permission.FOCUS_PULSE",handler,Context.RECEIVER_EXPORTED);
   // A new, independent preference: old dot/indicator settings cannot suppress this pulse.
   android.content.SharedPreferences prefs=getSharedPreferences("tools",0);
   if(!prefs.contains("focus_border_pulse"))prefs.edit().putBoolean("focus_border_pulse",true).apply();
@@ -49,35 +100,32 @@ public class GuideFocusService extends AccessibilityService {
  void updateBorder(int display){
   boolean enabled=getSharedPreferences("tools",0).getBoolean("focus_border_pulse",true);
   if(!enabled){removeBorder();return;}
-  // Remember the last focused display after removing the pulse, so polling does not replay it.
-  if(borderDisplay==display)return;
-  dismissBorder();
+  // The focus tracker de-duplicates changes; do not suppress a later request here.
+  pulseRequests++;dismissBorder();
   try{
-   android.view.Display d=((DisplayManager)getSystemService(DISPLAY_SERVICE)).getDisplay(display);if(d==null)return;
-   Context c=createDisplayContext(d);borderManager=(WindowManager)c.getSystemService(WINDOW_SERVICE);
+   android.view.Display d=((DisplayManager)getSystemService(DISPLAY_SERVICE)).getDisplay(display);
+   if(d==null){pulseStatus="Display unavailable";return;}
+   Context c=Build.VERSION.SDK_INT>=31?createWindowContext(d,WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,null):createDisplayContext(d).createWindowContext(WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,null);
+   borderManager=(WindowManager)c.getSystemService(WINDOW_SERVICE);
    final FocusPulseView pulse=new FocusPulseView(c);border=pulse;
    WindowManager.LayoutParams p=new WindowManager.LayoutParams(-1,-1,WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE|WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE|WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,PixelFormat.TRANSLUCENT);p.gravity=Gravity.TOP;p.setFitInsetsTypes(0);p.setTitle("Controller Focus Border");
-   borderManager.addView(pulse,p);borderDisplay=display;
-   // Animate only once the window has real bounds and can render the first frame.
-   pulse.addOnLayoutChangeListener(new View.OnLayoutChangeListener(){
-    public void onLayoutChange(View v,int left,int top,int right,int bottom,int oldLeft,int oldTop,int oldRight,int oldBottom){
-     if(right<=left||bottom<=top)return;pulse.removeOnLayoutChangeListener(this);
-     if(border!=pulse)return;
-     final android.animation.ValueAnimator animation=android.animation.ValueAnimator.ofFloat(0,1);borderAnimation=animation;
-     animation.setDuration(1100);animation.setInterpolator(new android.view.animation.LinearInterpolator());
-     animation.addUpdateListener(a->{pulse.phase=(Float)a.getAnimatedValue();pulse.invalidate();});
-     animation.addListener(new android.animation.AnimatorListenerAdapter(){public void onAnimationEnd(android.animation.Animator a){if(border==pulse){borderAnimation=null;dismissBorder();}}});
-     animation.start();
-    }
-   });
-
-  }catch(Exception e){dismissBorder();borderDisplay=-1;}
+   pulseStatus="Attaching";borderDisplay=display;borderManager.addView(pulse,p);
+  }catch(Exception e){pulseStatus=e.toString();android.util.Log.w("ThorFocusBorder","Border window failed",e);dismissBorder();}
  }
- static class FocusPulseView extends View {
-  float phase;final float density;
+ class FocusPulseView extends View {
+  float phase=.08f;final float density;long start=-1;final long duration=nextPulseDuration;
+  final Runnable animate=new Runnable(){public void run(){
+   if(border!=FocusPulseView.this||!isAttachedToWindow())return;
+   if(getWidth()==0||getHeight()==0){postOnAnimation(this);return;}
+   long now=SystemClock.uptimeMillis();if(start<0)start=now;
+   phase=Math.min(1f,(now-start)/(float)duration);invalidate();
+   if(phase<1)postOnAnimation(this);else{pulseStatus="Finished";dismissBorder();}
+  }};
+  protected void onAttachedToWindow(){super.onAttachedToWindow();postOnAnimation(animate);}
+  protected void onDetachedFromWindow(){removeCallbacks(animate);super.onDetachedFromWindow();}
   final android.graphics.Paint paint=new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);final android.graphics.Path path=new android.graphics.Path();
   final android.view.animation.OvershootInterpolator pop=new android.view.animation.OvershootInterpolator(.8f);
-  FocusPulseView(Context c){super(c);density=c.getResources().getDisplayMetrics().density;setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);}
+  FocusPulseView(Context c){super(c);nextPulseDuration=1100;density=c.getResources().getDisplayMetrics().density;setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);}
   void frame(android.graphics.Canvas canvas,float width,int alpha){
    if(width<=0||alpha<=0)return;
    float radius=12*density;
@@ -87,6 +135,7 @@ public class GuideFocusService extends AccessibilityService {
    paint.setStyle(android.graphics.Paint.Style.FILL);paint.setColor(0xff77ccff);paint.setAlpha(alpha);canvas.drawPath(path,paint);
   }
   protected void onDraw(android.graphics.Canvas canvas){
+   pulseFrames++;pulseStatus="Drawing";int[] location=new int[2];getLocationOnScreen(location);pulseBounds=getWidth()+"x"+getHeight()+" at "+location[0]+","+location[1]+" display="+getDisplay().getDisplayId();
    float reveal=phase<.17f?pop.getInterpolation(phase/.17f):1,fade=phase<.46f?1:Math.max(0,(1-phase)/.54f),appear=Math.min(1,phase/.08f);
    float width=8*density*Math.max(0,reveal);frame(canvas,width+3*density,(int)(45*fade*appear));frame(canvas,width,(int)(220*fade*appear));
 
@@ -101,5 +150,5 @@ public class GuideFocusService extends AccessibilityService {
 
  void removeBorder(){dismissBorder();borderDisplay=-1;}
  public void onInterrupt(){removeGate();}
- public void onDestroy(){handler.removeCallbacksAndMessages(null);getContentResolver().unregisterContentObserver(settings);getContentResolver().unregisterContentObserver(focusChanges);removeGate();removeBorder();instance=null;super.onDestroy();}
+ public void onDestroy(){focusServiceDestroyed=true;focusReader.shutdownNow();unregisterReceiver(focusCommand);handler.removeCallbacksAndMessages(null);getContentResolver().unregisterContentObserver(settings);getContentResolver().unregisterContentObserver(focusChanges);removeGate();removeBorder();instance=null;super.onDestroy();}
 }

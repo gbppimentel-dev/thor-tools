@@ -2,11 +2,11 @@
 
 A small Android companion for the **AYN Thor**: an independent fading blue controller-focus border, an optional RetroArch guide-focus helper, and a controller/touch keyboard that can type across the two screens.
 
-**Current source: 1.28.** [Standalone Thor Keyboard](https://github.com/gbppimentel-dev/thor-keyboard) · [Wayfinder](https://github.com/Thor-Wayfinder/thor-wayfinder) · [Setup](docs/SETUP.md) · [Build](docs/BUILD.md) · [Architecture](docs/ARCHITECTURE.md)
+**Current source: 1.35.** [Standalone Thor Keyboard](https://github.com/gbppimentel-dev/thor-keyboard) · [Wayfinder](https://github.com/Thor-Wayfinder/thor-wayfinder) · [Setup](docs/SETUP.md) · [Build](docs/BUILD.md) · [Architecture](docs/ARCHITECTURE.md)
 
 ## Screenshots
 
-Native Android screenshots from the installed **Thor Tools 1.33** on AYN Thor. The source/build notes below describe the published 1.28 baseline; screenshots may show later UI details. Click an image to view it at full size.
+Native Android screenshots from the installed **Thor Tools 1.33** on AYN Thor. These screenshots predate the current source update. Click an image to view it at full size.
 
 <table>
 <tr><td valign="top"><a href="docs/images/thor-tools-home-native.png"><img src="docs/images/thor-tools-home-native.png" width="440" alt="Thor Tools running on AYN Thor with app shortcuts and focus controls"></a><br><b>Tools Home</b></td><td valign="top"><a href="docs/images/thor-tools-keyboard-native.png"><img src="docs/images/thor-tools-keyboard-native.png" width="440" alt="Native Thor Tools keyboard settings with the current height and preview field"></a><br><b>Keyboard Settings</b></td></tr>
@@ -72,3 +72,5 @@ This is an independent project maintained by Glenn Pimentel with AI assistance. 
 | [docs/SETUP.md](docs/SETUP.md) | Installation and configuration |
 | [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) | Known issues and diagnostics |
 | [docs/BUILD.md](docs/BUILD.md) | Local build workflow |
+
+Key presses use a brief 8 ms vibration, following Android's touch-feedback setting. Physical action keys also vibrate; controller navigation does not. The remote keyboard no longer leaves a status bar over the game.
