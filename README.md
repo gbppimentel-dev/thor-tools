@@ -61,7 +61,7 @@ Designed around Thor display IDs **0 (top)** and **4 (bottom)**, Android API 30+
 
 No Internet permission, prediction service, typed-text history, or analytics is implemented. Accessibility access retrieves app/window information for focus/guide behavior; clipboard access happens when Paste is invoked. Screenshots and adaptive corner-dot sampling were removed with the persistent dots. Read [privacy and permissions](docs/PRIVACY.md).
 
-This is an independent project maintained by Glenn Pimentel with AI assistance. Wayfinder is a related upstream app, not code included in this repository. See [NOTICE](NOTICE.md). No reuse license has been selected yet.
+This is an independent project maintained by Glenn Pimentel. Wayfinder is a related upstream app, not code included in this repository. See [NOTICE](NOTICE.md). No reuse license has been selected yet.
 
 ## Repository Guide
 
@@ -74,3 +74,7 @@ This is an independent project maintained by Glenn Pimentel with AI assistance. 
 | [docs/BUILD.md](docs/BUILD.md) | Local build workflow |
 
 Key presses use a brief 8 ms vibration, following Android's touch-feedback setting. Physical action keys also vibrate; controller navigation does not. The remote keyboard no longer leaves a status bar over the game.
+
+## AI-Assisted Development
+
+I use AI agents and coding assistants to help build, debug, and document parts of this project. My workflow includes setting requirements, providing context and prompts, reviewing changes, and iterating on the results. Existing upstream and third-party credits still apply.
